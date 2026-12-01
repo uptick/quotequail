@@ -4,6 +4,13 @@
 
 * Keep quoted text that appears before a nested header block inside a
   reply or quote, instead of dropping it.
+* Only treat a header block that has no forward or reply marker as a
+  forwarded message when it starts with a "From" line. Previously other
+  `Label: value` lines (a signature above the headers, a notice listing
+  `Subject:` / `Date:` rows) were taken as headers and dropped from the
+  result.
+* Recognize forward markers that have a space before the colon ("Début du
+  message réexpédié :").
 * Recognize "Origineel bericht" as an additional Dutch translation of
   "Original Message" in forward markers.
 
