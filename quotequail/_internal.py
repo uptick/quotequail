@@ -187,11 +187,24 @@ def parse_reply(line: str) -> dict[str, str] | None:
     return None
 
 
+def is_from_header(line: str) -> bool:
+    """
+    Whether the given line is a "From" header line in any of the supported
+    languages.
+    """
+    match = HEADER_RE.match(line)
+    if not match:
+        return False
+    return HEADER_MAP.get(match.group(1).strip().lower()) == "from"
+
+
 def find_unwrap_start(
     lines: list[str],
     max_wrap_lines: int,
     min_header_lines: int,
     min_quoted_lines: int,
+    *,
+    headers_start_with_from: bool = False,
 ) -> tuple[int, int, str] | None:
     """
     Find the starting point of a wrapped email. Returns a tuple containing
@@ -208,6 +221,11 @@ def find_unwrap_start(
     different from start_line_number if the forwarding/reply pattern spans over
     multiple lines (it does not extend to the end of the headers or of the
     quoted section).
+
+    If headers_start_with_from is set, headers are only detected at a "From"
+    line. Without a forward/reply pattern introducing them, any other
+    "Label: value" lines (a signature, a list of label rows) are too ambiguous
+    to be treated as the headers of a wrapped message.
 
     Returns None if nothing was found.
     """
@@ -243,6 +261,7 @@ def find_unwrap_start(
         match = HEADER_RE.match(line)
         if (
             match
+            and (not headers_start_with_from or is_from_header(line))
             and len(extract_headers(lines[n:], max_wrap_lines)[0])
             >= min_header_lines
         ):
@@ -291,9 +310,14 @@ def unwrap(
     """
     headers = {}
 
-    # Get line number and wrapping type.
+    # Get line number and wrapping type. Headers that are not introduced by a
+    # forward/reply pattern must start with a "From" line.
     result = find_unwrap_start(
-        lines, max_wrap_lines, min_header_lines, min_quoted_lines
+        lines,
+        max_wrap_lines,
+        min_header_lines,
+        min_quoted_lines,
+        headers_start_with_from=True,
     )
     if not result:
         return None

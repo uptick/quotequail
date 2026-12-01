@@ -82,6 +82,73 @@ def test_unwrap_html_text_before_nested_headers_in_quote():
     }
 
 
+SIGNATURE_HTML = (
+    "<p>Hi Robin,</p>"
+    "<p>The pump room inspection is booked for Thursday.</p>"
+    "<p>Kind regards,</p>"
+    "<p><b>Alex Sample</b><br>"
+    "Service Coordinator<br>"
+    "Phone: +61 400 000 000<br>"
+    "M: +61 400 000 001<br>"
+    'E: <a href="mailto:alex.sample@acme.example">alex.sample@acme.example</a><br>'
+    "W: www.acme.example</p>"
+)
+
+
+def test_unwrap_html_signature_labels():
+    # A signature made of "Label: value" lines is not a header block.
+    assert unwrap_html(SIGNATURE_HTML) is None
+
+
+def test_unwrap_html_signature_labels_before_headers():
+    # The signature label lines sit directly above a header block that has no
+    # forward marker. They belong to the top text, not to the header block.
+    html = (
+        SIGNATURE_HTML
+        + '<hr style="display:inline-block;width:98%" tabindex="-1">'
+        '<div id="divRplyFwdMsg" dir="ltr">'
+        "<b>From:</b> Robin Placeholder &lt;robin@widgets.example&gt;<br>"
+        "<b>Sent:</b> Monday, 30 November 2026 9:15 AM<br>"
+        "<b>To:</b> Alex Sample &lt;alex.sample@acme.example&gt;<br>"
+        "<b>Subject:</b> Pump room inspection"
+        "</div>"
+        "<div>Can you confirm the inspection date?</div>"
+    )
+
+    assert unwrap_html(html) == {
+        "type": "forward",
+        "from": "Robin Placeholder <robin@widgets.example>",
+        "date": "Monday, 30 November 2026 9:15 AM",
+        "to": "Alex Sample <alex.sample@acme.example>",
+        "subject": "Pump room inspection",
+        "html_top": SIGNATURE_HTML,
+        "html": "<div>Can you confirm the inspection date?</div>",
+    }
+
+
+def test_unwrap_html_label_rows_without_from():
+    # A notice listing messages as label rows is not a forward: a header
+    # block without a marker has to start with a "From" line.
+    html = (
+        "<p>You have 2 messages in quarantine.</p>"
+        "<table>"
+        "<tr><td>Sender:</td><td>billing@vendor.example</td></tr>"
+        "<tr><td>Subject:</td><td>Overdue invoice</td></tr>"
+        "<tr><td>Date:</td><td>1 Dec 2026</td></tr>"
+        '<tr><td><a href="https://mail.example/review/1">Review message</a></td></tr>'
+        "</table>"
+        "<table>"
+        "<tr><td>Sender:</td><td>news@shop.example</td></tr>"
+        "<tr><td>Subject:</td><td>Big sale</td></tr>"
+        "<tr><td>Date:</td><td>1 Dec 2026</td></tr>"
+        '<tr><td><a href="https://mail.example/review/2">Review message</a></td></tr>'
+        "</table>"
+        "<p>Messages are deleted after 30 days.</p>"
+    )
+
+    assert unwrap_html(html) is None
+
+
 @pytest.mark.parametrize(
     ("file", "expected"),
     [

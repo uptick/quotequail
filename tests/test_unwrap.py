@@ -497,6 +497,83 @@ Learn Dutch
                 "text": "Dutch Classes\nLearn Dutch",
             },
         ),
+        # Signature label lines directly above a header block without a
+        # forward marker belong to the top text, not to the header block.
+        (
+            """Hi Robin,
+
+The pump room inspection is booked for Thursday.
+
+Kind regards,
+Alex Sample
+Service Coordinator
+Phone: +61 400 000 000
+M: +61 400 000 001
+E: alex.sample@acme.example
+W: www.acme.example
+
+From: Robin Placeholder <robin@widgets.example>
+Sent: Monday, 30 November 2026 9:15 AM
+To: Alex Sample <alex.sample@acme.example>
+Subject: Pump room inspection
+
+Can you confirm the inspection date?
+""",
+            {
+                "type": "forward",
+                "from": "Robin Placeholder <robin@widgets.example>",
+                "date": "Monday, 30 November 2026 9:15 AM",
+                "to": "Alex Sample <alex.sample@acme.example>",
+                "subject": "Pump room inspection",
+                "text_top": """Hi Robin,
+
+The pump room inspection is booked for Thursday.
+
+Kind regards,
+Alex Sample
+Service Coordinator
+Phone: +61 400 000 000
+M: +61 400 000 001
+E: alex.sample@acme.example
+W: www.acme.example""",
+                "text": "Can you confirm the inspection date?",
+            },
+        ),
+        # A signature made of label lines is not a header block.
+        (
+            """Hi Robin,
+
+The pump room inspection is booked for Thursday.
+
+Kind regards,
+Alex Sample
+Service Coordinator
+Phone: +61 400 000 000
+M: +61 400 000 001
+E: alex.sample@acme.example
+W: www.acme.example
+""",
+            None,
+        ),
+        # A notice listing messages as label rows is not a forward: a header
+        # block without a marker has to start with a "From" line.
+        (
+            """You have 2 messages in quarantine.
+
+Sender: billing@vendor.example
+Subject: Overdue invoice
+Date: 1 Dec 2026
+Review message
+
+Sender: news@shop.example
+Subject: Big sale
+Date: 1 Dec 2026
+Review message
+
+Messages are deleted after 30 days.
+""",
+            None,
+        ),
     ],
 )
 def test_unwrap(text, expected):

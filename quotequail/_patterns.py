@@ -50,7 +50,8 @@ FORWARD_PATTERNS = (
         f"^{FORWARD_LINE}$",
     ]
     + [f"^---+ ?{p} ?---+$" for p in FORWARD_MESSAGES]
-    + [f"^{p}:$" for p in FORWARD_MESSAGES]
+    # French typography puts a space before the colon.
+    + [f"^{p} ?:$" for p in FORWARD_MESSAGES]
 )
 
 FORWARD_STYLES = [
